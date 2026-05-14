@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  PUBLISH
+  UNPUBLISH
+  ACCESS
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id           String      @id @default(cuid())
+  username     String      @unique
+  email        String      @unique
+  passwordHash String
+  avatar       String?
+  status       UserStatus  @default(ACTIVE)
+  roleId       String
+  role         Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  sessions     Session[]
+  articles     Article[]   @relation("ArticleAuthor")
+  portfolio    Portfolio[] @relation("PortfolioAuthor")
+  research     Research[]  @relation("ResearchAuthor")
+  auditLogs    AuditLog[]
+  mediaUploads Media[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  deletedAt    DateTime?
+
+  @@index([roleId])
+  @@index([deletedAt])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  articles    Article[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([name])
+  @@index([deletedAt])
+}
+
+model Tag {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  slug      String     @unique
+  articles  ArticleTag[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?
+
+  @@index([deletedAt])
+}
+
+model Article {
+  id          String         @id @default(cuid())
+  title       String
+  slug        String         @unique
+  excerpt     String
+  contentJson Json
+  coverImage  String?
+  status      ContentStatus  @default(DRAFT)
+  visibility  Visibility     @default(PUBLIC)
+  readingTime Int            @default(1)
+  views       Int            @default(0)
+  authorId    String
+  author      User           @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  categoryId  String
+  category    Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  tags        ArticleTag[]
+  media       Media[]
+  portfolios  Portfolio[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  publishedAt DateTime?
+  deletedAt   DateTime?
+
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([categoryId, status, visibility])
+  @@index([status, visibility, publishedAt(sort: Desc)])
+  @@index([deletedAt])
+}
+
+model ArticleTag {
+  articleId String
+  tagId     String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([tagId, articleId])
+}
+
+model Media {
+  id         String    @id @default(cuid())
+  filename   String
+  key        String    @unique
+  url        String
+  mimeType   String
+  size       Int
+  alt        String?
+  uploaderId String
+  uploader   User      @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+  articleId  String?
+  article    Article?  @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+
+  @@index([uploaderId, createdAt(sort: Desc)])
+  @@index([deletedAt])
+}
+
+model Portfolio {
+  id          String        @id @default(cuid())
+  title       String
+  slug        String        @unique
+  description String
+  coverImage  String?
+  type        String
+  tags        Json
+  links       Json
+  visibility  Visibility    @default(PUBLIC)
+  featured    Boolean       @default(false)
+  year        Int
+  authorId    String
+  author      User          @relation("PortfolioAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  articleId   String?
+  article     Article?      @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
+
+  @@index([featured, visibility, year(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([deletedAt])
+}
+
+model Research {
+  id          String        @id @default(cuid())
+  title       String
+  slug        String        @unique
+  abstract    String
+  body        Json
+  status      ContentStatus @default(DRAFT)
+  visibility  Visibility    @default(PRIVATE)
+  authorId    String
+  author      User          @relation("ResearchAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  publishedAt DateTime?
+  deletedAt   DateTime?
+
+  @@index([status, visibility, createdAt(sort: Desc)])
+  @@index([authorId])
+  @@index([deletedAt])
+}
+
+model VaultContent {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  summary     String
+  content     Json
+  tier        String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([tier, createdAt(sort: Desc)])
+  @@index([deletedAt])
+}
+
+model Session {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash  String
+  userAgent         String?
+  ipAddress         String?
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  replacedByTokenId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId, expiresAt])
+  @@index([revokedAt])
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, token])
+  @@index([expiresAt])
+  @@index([used])
+}
+
+model AuditLog {
+  id          String      @id @default(cuid())
+  userId      String?
+  user        User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  entity      String
+  entityId    String?
+  action      AuditAction
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+
+  @@index([entity, entityId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+}

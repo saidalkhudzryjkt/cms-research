@@ -1,0 +1,362 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #e4e0d8 transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #e4e0d8;
+    border-radius: 2px;
+  }
+
+  body {
+    @apply bg-terminal-bg text-terminal-text;
+    font-family: "Inter", sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Fraunces", serif;
+  }
+}
+
+@layer components {
+  /* ── Buttons ─────────────────────────────────────────────── */
+  .btn-primary {
+    @apply font-mono text-xs px-3 py-1.5
+           bg-terminal-green text-white
+           hover:bg-terminal-green/90
+           transition-colors rounded-sm cursor-pointer
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply font-mono text-xs px-3 py-1.5
+           border border-terminal-border text-terminal-dim
+           hover:text-terminal-text hover:border-terminal-text
+           bg-white transition-colors rounded-sm cursor-pointer
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-danger {
+    @apply font-mono text-xs px-3 py-1.5
+           border border-terminal-red/30 text-terminal-red
+           hover:bg-terminal-red/5 bg-white
+           transition-colors rounded-sm cursor-pointer;
+  }
+
+  .btn-amber {
+    @apply font-mono text-xs px-3 py-1.5
+           border border-terminal-amber/40 text-terminal-amber
+           hover:bg-terminal-amber/5 bg-white
+           transition-colors rounded-sm cursor-pointer;
+  }
+
+  /* ── Input ───────────────────────────────────────────────── */
+  .input-cmd {
+    @apply w-full bg-white border border-terminal-border
+           text-terminal-text font-mono text-xs px-3 py-2
+           focus:outline-none focus:border-terminal-green
+           placeholder:text-terminal-dim/40
+           transition-colors rounded-sm;
+  }
+
+  /* ── Panel / Card ────────────────────────────────────────── */
+  .panel {
+    @apply bg-white border border-terminal-border rounded-sm;
+  }
+
+  .panel-header {
+    @apply flex items-center gap-2 px-4 py-2.5
+           border-b border-terminal-border bg-terminal-muted
+           font-mono text-xs text-terminal-dim;
+  }
+
+  /* ── Tags / Badges ───────────────────────────────────────── */
+  .tag {
+    @apply font-mono text-xs px-2 py-0.5
+           border rounded-sm inline-flex items-center gap-1;
+  }
+
+  .tag-green {
+    @apply font-mono text-xs px-2 py-0.5 rounded-sm inline-flex items-center gap-1
+           text-terminal-green border border-terminal-green/30 bg-terminal-green/10;
+  }
+
+  .tag-purple {
+    @apply font-mono text-xs px-2 py-0.5 rounded-sm inline-flex items-center gap-1
+           text-terminal-purple border border-terminal-purple/30 bg-terminal-purple/10;
+  }
+
+  .tag-cyan {
+    @apply font-mono text-xs px-2 py-0.5 rounded-sm inline-flex items-center gap-1
+           text-terminal-cyan border border-terminal-cyan/30 bg-terminal-cyan/10;
+  }
+
+  .tag-amber {
+    @apply font-mono text-xs px-2 py-0.5 rounded-sm inline-flex items-center gap-1
+           text-terminal-amber border border-terminal-amber/30 bg-terminal-amber/10;
+  }
+
+  .tag-red {
+    @apply font-mono text-xs px-2 py-0.5 rounded-sm inline-flex items-center gap-1
+           text-terminal-red border border-terminal-red/30 bg-terminal-red/10;
+  }
+
+  .tag-muted {
+    @apply font-mono text-xs px-2 py-0.5 rounded-sm inline-flex items-center gap-1
+           text-terminal-dim border border-terminal-border bg-terminal-muted;
+  }
+
+  /* ── Status dots ─────────────────────────────────────────── */
+  .dot-online {
+    @apply inline-block w-2 h-2 rounded-full bg-terminal-green flex-shrink-0;
+    animation: pulse-green 2s infinite;
+  }
+
+  .dot-draft {
+    @apply inline-block w-2 h-2 rounded-full bg-terminal-amber flex-shrink-0;
+  }
+
+  .dot-private {
+    @apply inline-block w-2 h-2 rounded-full bg-terminal-red flex-shrink-0;
+  }
+
+  /* ── Locked Block ────────────────────────────────────────── */
+  .locked-block {
+    @apply relative border border-terminal-amber/40
+           bg-amber-50 rounded-sm overflow-hidden mb-4;
+    min-height: 120px;
+  }
+
+  .locked-block-blur {
+    @apply p-4 blur-sm select-none pointer-events-none opacity-50;
+  }
+
+  .locked-block-overlay {
+    @apply absolute inset-0 flex flex-col items-center justify-center
+           bg-white/85 backdrop-blur-sm p-4 text-center;
+  }
+
+  /* ── Prose (article body) ────────────────────────────────── */
+  .prose-terminal {
+    @apply text-terminal-dim leading-relaxed;
+  }
+
+  .prose-terminal h1,
+  .prose-terminal h2,
+  .prose-terminal h3 {
+    font-family: "Fraunces", serif;
+    @apply text-terminal-text font-semibold mt-6 mb-3;
+  }
+
+  .prose-terminal h1 {
+    @apply text-2xl;
+  }
+  .prose-terminal h2 {
+    @apply text-xl;
+    color: #1a1814;
+  }
+  .prose-terminal h3 {
+    @apply text-base;
+  }
+  .prose-terminal p {
+    @apply mb-4 text-sm leading-7;
+  }
+
+  .prose-terminal code {
+    @apply bg-terminal-muted text-terminal-amber
+           px-1.5 py-0.5 rounded-sm font-mono text-xs
+           border border-terminal-border;
+  }
+
+  .prose-terminal pre {
+    @apply bg-terminal-muted border border-terminal-border
+           rounded-sm p-4 overflow-x-auto mb-4
+           border-l-2 border-l-terminal-green;
+  }
+
+  .prose-terminal pre code {
+    @apply bg-transparent border-0 p-0 text-xs;
+    color: #1a7a4a;
+  }
+
+  .prose-terminal strong {
+    @apply text-terminal-text font-semibold;
+  }
+
+  .prose-terminal ul,
+  .prose-terminal ol {
+    @apply mb-4 pl-5 space-y-1 text-sm;
+  }
+
+  .prose-terminal li {
+    @apply text-terminal-dim;
+  }
+
+  .prose-terminal blockquote {
+    @apply border-l-2 border-terminal-green pl-4 my-4
+           text-terminal-dim italic bg-terminal-muted py-2 pr-3;
+  }
+
+  .prose-terminal a {
+    @apply text-terminal-green hover:underline;
+  }
+
+  /* ── TipTap Editor ───────────────────────────────────────── */
+  .tiptap-editor {
+    @apply text-terminal-text text-sm leading-7 outline-none;
+    font-family: "Inter", sans-serif;
+  }
+
+  .tiptap-editor p {
+    @apply mb-3 text-terminal-dim;
+  }
+
+  .tiptap-editor h1 {
+    font-family: "Fraunces", serif;
+    @apply text-2xl font-bold text-terminal-text mt-5 mb-2;
+  }
+
+  .tiptap-editor h2 {
+    font-family: "Fraunces", serif;
+    @apply text-xl font-semibold text-terminal-text mt-4 mb-2;
+  }
+
+  .tiptap-editor h3 {
+    font-family: "Fraunces", serif;
+    @apply text-base font-semibold text-terminal-text mt-3 mb-1;
+  }
+
+  .tiptap-editor code {
+    @apply bg-terminal-muted text-terminal-amber px-1.5 py-0.5
+           rounded-sm font-mono text-xs border border-terminal-border;
+  }
+
+  .tiptap-editor pre {
+    @apply bg-terminal-muted border border-terminal-border rounded-sm p-4
+           overflow-x-auto mb-3 border-l-2 border-l-terminal-green;
+  }
+
+  .tiptap-editor pre code {
+    @apply bg-transparent border-0 p-0;
+    color: #1a7a4a;
+  }
+  .tiptap-editor blockquote {
+    @apply border-l-2 border-terminal-green pl-4 my-3 text-terminal-dim italic;
+  }
+  .tiptap-editor ul {
+    @apply list-disc pl-5 mb-3 space-y-1;
+  }
+  .tiptap-editor ol {
+    @apply list-decimal pl-5 mb-3 space-y-1;
+  }
+  .tiptap-editor li {
+    @apply text-terminal-dim text-sm;
+  }
+  .tiptap-editor hr {
+    @apply border-terminal-border my-4;
+  }
+  .tiptap-editor strong {
+    @apply text-terminal-text font-semibold;
+  }
+  .tiptap-editor a {
+    @apply text-terminal-green underline;
+  }
+
+  .tiptap-editor p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    @apply text-terminal-dim/30 float-left h-0 pointer-events-none;
+  }
+
+  .tiptap-editor ::selection {
+    background: rgba(26, 122, 74, 0.12);
+  }
+
+  /* ── Admin nav ───────────────────────────────────────────── */
+  .admin-nav-item {
+    @apply flex items-center gap-2.5 px-3 py-2 rounded-sm
+           font-mono text-xs text-terminal-dim
+           hover:text-terminal-text hover:bg-terminal-muted
+           transition-colors cursor-pointer w-full text-left;
+  }
+
+  .admin-nav-item.active {
+    @apply text-terminal-green bg-terminal-green/10;
+    border-left: 2px solid theme("colors.terminal.green");
+    padding-left: 10px;
+  }
+
+  /* ── Divider ─────────────────────────────────────────────── */
+  .divider {
+    @apply border-t border-terminal-border my-6;
+  }
+
+  /* ── Animations ──────────────────────────────────────────── */
+  .animate-fade-in {
+    animation: fadeIn 0.25s ease-out;
+  }
+  .animate-slide-up {
+    animation: slideUp 0.2s ease-out;
+  }
+  .animate-cursor-blink {
+    animation: blink 1s step-end infinite;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-green {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(26, 122, 74, 0.3);
+  }
+  50% {
+    opacity: 0.8;
+    box-shadow: 0 0 0 4px rgba(26, 122, 74, 0);
+  }
+}
