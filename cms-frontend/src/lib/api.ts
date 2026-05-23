@@ -27,9 +27,9 @@ const USE_MOCK = false;
 
 // ─── Axios instance ───────────────────────────────────────────────────────────
 const api = axios.create({
-  baseURL: ((import.meta as ImportMeta & { env?: Record<string, string> }).env?.VITE_API_BASE_URL) || (() => {
-    throw new Error("VITE_API_BASE_URL environment variable is required");
-  })(),
+  baseURL:
+    (import.meta as ImportMeta & { env?: Record<string, string> }).env
+      ?.VITE_API_BASE_URL || "http://localhost:8000/api/v1",
   headers: { "Content-Type": "application/json" },
   withCredentials: true,
 });
@@ -102,18 +102,79 @@ export const authApi = {
   me: () =>
     USE_MOCK ? mockAuthApi.me() : api.get<ApiResponse<User>>("/auth/me"),
 
-  refresh: () =>
-    api.post<ApiResponse<{ token: string }>>("/auth/refresh"),
+  refresh: () => api.post<ApiResponse<{ token: string }>>("/auth/refresh"),
 
   logout: () => (USE_MOCK ? mockAuthApi.logout() : api.post("/auth/logout")),
 };
 
 // ─── Articles ─────────────────────────────────────────────────────────────────
+const serializeArticlePayload = (article: Partial<Article>) => {
+  const payload: Record<string, unknown> = { ...article };
+
+  if (Object.prototype.hasOwnProperty.call(payload, "coverImage")) {
+    payload.cover_image = payload.coverImage;
+    delete payload.coverImage;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(payload, "readingTime")) {
+    payload.reading_time = payload.readingTime;
+    delete payload.readingTime;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(payload, "status")) {
+    const status = payload.status;
+    if (typeof status === "string") {
+      payload.status = status.toUpperCase();
+    }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(payload, "visibility")) {
+    const visibility = payload.visibility;
+    if (typeof visibility === "string") {
+      payload.visibility = visibility.toUpperCase();
+    }
+  }
+
+  return payload;
+};
+
+const serializeArticleFilters = (filters?: ArticleFilters) => {
+  if (!filters) return filters;
+  const serialized: ArticleFilters = { ...filters };
+
+  if (typeof serialized.status === "string") {
+    serialized.status =
+      serialized.status.toUpperCase() as ArticleFilters["status"];
+  }
+
+  if (typeof serialized.visibility === "string") {
+    serialized.visibility =
+      serialized.visibility.toUpperCase() as ArticleFilters["visibility"];
+  }
+
+  return serialized;
+};
+
+const serializePortfolioPayload = (item: Partial<PortfolioItem>) => {
+  const payload: Record<string, unknown> = { ...item };
+
+  if (Object.prototype.hasOwnProperty.call(payload, "visibility")) {
+    const visibility = payload.visibility;
+    if (typeof visibility === "string") {
+      payload.visibility = visibility.toUpperCase();
+    }
+  }
+
+  return payload;
+};
+
 export const articleApi = {
   list: (filters?: ArticleFilters) =>
     USE_MOCK
       ? mockArticleApi.list(filters)
-      : api.get<PaginatedResponse<Article>>("/articles", { params: filters }),
+      : api.get<PaginatedResponse<Article>>("/articles", {
+          params: serializeArticleFilters(filters),
+        }),
 
   getBySlug: (slug: string) =>
     USE_MOCK
@@ -128,24 +189,38 @@ export const articleApi = {
   create: (data: Partial<Article>) =>
     USE_MOCK
       ? mockArticleApi.create(data)
-      : api.post<ApiResponse<Article>>("/articles", data),
+      : api.post<ApiResponse<Article>>(
+          "/articles",
+          serializeArticlePayload(data),
+        ),
 
   update: (id: string, data: Partial<Article>) =>
     USE_MOCK
       ? mockArticleApi.update(id, data)
-      : api.patch<ApiResponse<Article>>(`/articles/${id}`, data),
+      : api.patch<ApiResponse<Article>>(
+          `/articles/${id}`,
+          serializeArticlePayload(data),
+        ),
 
   delete: (id: string) =>
-    USE_MOCK ? mockArticleApi.delete(id) : api.delete(`/articles/${id}`),
+    USE_MOCK
+      ? (mockArticleApi.delete(id) as Promise<
+          AxiosResponse<ApiResponse<{ message: string }>>
+        >)
+      : api.delete<ApiResponse<{ message: string }>>(`/articles/${id}`),
 
   publish: (id: string) =>
     USE_MOCK
-      ? mockArticleApi.publish(id)
+      ? (mockArticleApi.publish(id) as Promise<
+          AxiosResponse<ApiResponse<Article>>
+        >)
       : api.post<ApiResponse<Article>>(`/articles/${id}/publish`),
 
   unpublish: (id: string) =>
     USE_MOCK
-      ? mockArticleApi.unpublish(id)
+      ? (mockArticleApi.unpublish(id) as Promise<
+          AxiosResponse<ApiResponse<Article>>
+        >)
       : api.post<ApiResponse<Article>>(`/articles/${id}/unpublish`),
 };
 
@@ -155,7 +230,9 @@ export const portfolioApi = {
     USE_MOCK
       ? mockPortfolioApi.list(visibility)
       : api.get<PaginatedResponse<PortfolioItem>>("/portfolio", {
-          params: { visibility },
+          params: {
+            visibility: visibility?.toUpperCase(),
+          },
         }),
 
   getBySlug: (slug: string) =>
@@ -166,12 +243,18 @@ export const portfolioApi = {
   create: (data: Partial<PortfolioItem>) =>
     USE_MOCK
       ? mockPortfolioApi.create(data)
-      : api.post<ApiResponse<PortfolioItem>>("/portfolio", data),
+      : api.post<ApiResponse<PortfolioItem>>(
+          "/portfolio",
+          serializePortfolioPayload(data),
+        ),
 
   update: (id: string, data: Partial<PortfolioItem>) =>
     USE_MOCK
       ? mockPortfolioApi.update(id, data)
-      : api.patch<ApiResponse<PortfolioItem>>(`/portfolio/${id}`, data),
+      : api.patch<ApiResponse<PortfolioItem>>(
+          `/portfolio/${id}`,
+          serializePortfolioPayload(data),
+        ),
 
   delete: (id: string) =>
     USE_MOCK ? mockPortfolioApi.delete(id) : api.delete(`/portfolio/${id}`),
@@ -230,7 +313,19 @@ export const statsApi = {
   dashboard: () =>
     USE_MOCK ? mockStatsApi.dashboard() : api.get("/stats/dashboard"),
   detailed: (period?: number) =>
-    USE_MOCK ? Promise.resolve({ data: { data: { period: period || 30, dailyViews: [], dailyArticles: [], topArticles: [], topCategories: [], userActivity: [] } } }) 
+    USE_MOCK
+      ? Promise.resolve({
+          data: {
+            data: {
+              period: period || 30,
+              dailyViews: [],
+              dailyArticles: [],
+              topArticles: [],
+              topCategories: [],
+              userActivity: [],
+            },
+          },
+        })
       : api.get("/stats/detailed", { params: { period } }),
 };
 
@@ -239,8 +334,10 @@ export const categoryApi = {
     api.get<PaginatedResponse<Category>>("/categories", { params }),
   create: (data: Pick<Category, "name" | "slug" | "description">) =>
     api.post<ApiResponse<Category>>("/categories", data),
-  update: (id: string, data: Partial<Pick<Category, "name" | "slug" | "description">>) =>
-    api.patch<ApiResponse<Category>>(`/categories/${id}`, data),
+  update: (
+    id: string,
+    data: Partial<Pick<Category, "name" | "slug" | "description">>,
+  ) => api.patch<ApiResponse<Category>>(`/categories/${id}`, data),
   delete: (id: string) => api.delete(`/categories/${id}`),
 };
 
@@ -257,8 +354,11 @@ export const tagApi = {
 export const userApi = {
   list: (params?: { page?: number; limit?: number; search?: string }) =>
     api.get<PaginatedResponse<User>>("/users", { params }),
-  updateProfile: (data: { username?: string; email?: string; avatar?: string }) =>
-    api.patch<ApiResponse<User>>("/profile", data),
+  updateProfile: (data: {
+    username?: string;
+    email?: string;
+    avatar?: string;
+  }) => api.patch<ApiResponse<User>>("/profile", data),
   updatePassword: (data: { currentPassword: string; newPassword: string }) =>
     api.patch<ApiResponse<{ message: string }>>("/profile/password", data),
 };
@@ -271,18 +371,28 @@ export const researchApi = {
     status?: "draft" | "published" | "archived";
     visibility?: "public" | "private";
   }) => api.get<PaginatedResponse<ResearchItem>>("/research", { params }),
-  getBySlug: (slug: string) => api.get<ApiResponse<ResearchItem>>(`/research/${slug}`),
-  create: (data: Partial<ResearchItem>) => api.post<ApiResponse<ResearchItem>>("/research", data),
-  update: (id: string, data: Partial<ResearchItem>) => api.patch<ApiResponse<ResearchItem>>(`/research/${id}`, data),
+  getBySlug: (slug: string) =>
+    api.get<ApiResponse<ResearchItem>>(`/research/${slug}`),
+  create: (data: Partial<ResearchItem>) =>
+    api.post<ApiResponse<ResearchItem>>("/research", data),
+  update: (id: string, data: Partial<ResearchItem>) =>
+    api.patch<ApiResponse<ResearchItem>>(`/research/${id}`, data),
   delete: (id: string) => api.delete(`/research/${id}`),
 };
 
 export const vaultApi = {
-  list: (params?: { page?: number; limit?: number; search?: string; tier?: string }) =>
-    api.get<PaginatedResponse<VaultItem>>("/vault", { params }),
-  getBySlug: (slug: string) => api.get<ApiResponse<VaultItem>>(`/vault/${slug}`),
-  create: (data: Partial<VaultItem>) => api.post<ApiResponse<VaultItem>>("/vault", data),
-  update: (id: string, data: Partial<VaultItem>) => api.patch<ApiResponse<VaultItem>>(`/vault/${id}`, data),
+  list: (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    tier?: string;
+  }) => api.get<PaginatedResponse<VaultItem>>("/vault", { params }),
+  getBySlug: (slug: string) =>
+    api.get<ApiResponse<VaultItem>>(`/vault/${slug}`),
+  create: (data: Partial<VaultItem>) =>
+    api.post<ApiResponse<VaultItem>>("/vault", data),
+  update: (id: string, data: Partial<VaultItem>) =>
+    api.patch<ApiResponse<VaultItem>>(`/vault/${id}`, data),
   delete: (id: string) => api.delete(`/vault/${id}`),
 };
 
@@ -292,31 +402,54 @@ export const searchApi = {
     type?: "articles" | "portfolio" | "all";
     page?: number;
     limit?: number;
-  }) => api.get<ApiResponse<{
-    articles: ArticlePreview[];
-    portfolio: PortfolioItem[];
-    total: number;
-    page: number;
-    limit: number;
-    hasMore: boolean;
-  }>>("/search", { params }),
+  }) =>
+    api.get<
+      ApiResponse<{
+        articles: ArticlePreview[];
+        portfolio: PortfolioItem[];
+        total: number;
+        page: number;
+        limit: number;
+        hasMore: boolean;
+      }>
+    >("/search", { params }),
 };
 
 export const passwordResetApi = {
   forgotPassword: (email: string) =>
-    USE_MOCK 
-      ? Promise.resolve({ data: { message: "If an account with that email exists, a password reset link has been sent." } })
-      : api.post<ApiResponse<{ message: string }>>("/password-reset/forgot", { email }),
-  
+    USE_MOCK
+      ? Promise.resolve({
+          data: {
+            message:
+              "If an account with that email exists, a password reset link has been sent.",
+          },
+        })
+      : api.post<ApiResponse<{ message: string }>>("/password-reset/forgot", {
+          email,
+        }),
+
   resetPassword: (token: string, newPassword: string) =>
-    USE_MOCK 
-      ? Promise.resolve({ data: { message: "Password has been reset successfully" } })
-      : api.post<ApiResponse<{ message: string }>>("/password-reset/reset", { token, newPassword }),
-  
+    USE_MOCK
+      ? Promise.resolve({
+          data: { message: "Password has been reset successfully" },
+        })
+      : api.post<ApiResponse<{ message: string }>>("/password-reset/reset", {
+          token,
+          newPassword,
+        }),
+
   verifyToken: (token: string) =>
-    USE_MOCK 
-      ? Promise.resolve({ data: { valid: true, message: "Token is valid", email: "test@example.com" } })
-      : api.get<ApiResponse<{ valid: boolean; message: string; email?: string }>>("/password-reset/verify", { params: { token } }),
+    USE_MOCK
+      ? Promise.resolve({
+          data: {
+            valid: true,
+            message: "Token is valid",
+            email: "test@example.com",
+          },
+        })
+      : api.get<
+          ApiResponse<{ valid: boolean; message: string; email?: string }>
+        >("/password-reset/verify", { params: { token } }),
 };
 
 export default api;

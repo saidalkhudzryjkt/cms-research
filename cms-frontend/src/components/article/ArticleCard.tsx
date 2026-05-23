@@ -1,17 +1,25 @@
-import { Link } from 'react-router-dom'
-import { Lock, Clock, Eye, ArrowRight } from 'lucide-react'
-import type { ArticlePreview } from '@/types'
-import { formatDate, truncate, CATEGORY_COLORS, CATEGORY_LABELS } from '@/lib/utils'
-import { cn } from '@/lib/utils'
+import { Link } from "react-router-dom";
+import { Lock, Clock, Eye, ArrowRight } from "lucide-react";
+import type { ArticlePreview } from "@/types";
+import {
+  formatDate,
+  truncate,
+  stripHtml,
+  CATEGORY_COLORS,
+  CATEGORY_LABELS,
+} from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 interface Props {
-  article: ArticlePreview
-  showPrivateIndicator?: boolean
+  article: ArticlePreview;
+  showPrivateIndicator?: boolean;
 }
 
 export function ArticleCard({ article, showPrivateIndicator = false }: Props) {
-  const isPrivate = article.visibility === 'private'
-  const path = isPrivate ? `/private/${article.slug}` : `/articles/${article.slug}`
+  const isPrivate = article.visibility === "private";
+  const path = isPrivate
+    ? `/private/${article.slug}`
+    : `/articles/${article.slug}`;
 
   return (
     <Link
@@ -32,7 +40,7 @@ export function ArticleCard({ article, showPrivateIndicator = false }: Props) {
       <div className="p-5">
         {/* Header row */}
         <div className="flex items-center gap-2 mb-3">
-          <span className={cn('tag', CATEGORY_COLORS[article.category])}>
+          <span className={cn("tag", CATEGORY_COLORS[article.category])}>
             {CATEGORY_LABELS[article.category]}
           </span>
           {isPrivate && showPrivateIndicator && (
@@ -41,7 +49,7 @@ export function ArticleCard({ article, showPrivateIndicator = false }: Props) {
               Private
             </span>
           )}
-          {article.status === 'draft' && (
+          {article.status === "draft" && (
             <span className="tag-amber">Draft</span>
           )}
         </div>
@@ -53,14 +61,16 @@ export function ArticleCard({ article, showPrivateIndicator = false }: Props) {
 
         {/* Excerpt */}
         <p className="font-sans text-sm text-terminal-dim leading-relaxed mb-4">
-          {truncate(article.excerpt, 120)}
+          {truncate(stripHtml(article.excerpt), 120)}
         </p>
 
         {/* Tags */}
         {article.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-4">
             {article.tags.slice(0, 3).map((tag) => (
-              <span key={tag} className="tag-muted">#{tag}</span>
+              <span key={tag} className="tag-muted">
+                #{tag}
+              </span>
             ))}
           </div>
         )}
@@ -85,5 +95,5 @@ export function ArticleCard({ article, showPrivateIndicator = false }: Props) {
         </div>
       </div>
     </Link>
-  )
+  );
 }
